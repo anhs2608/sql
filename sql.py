@@ -106,3 +106,37 @@ Compare AS (
 SELECT *, MonthlyRevenue - PrevRevenue AS Growth
 FROM Compare
 ORDER BY SalesMonth ASC;
+
+WITH MonthlySales AS (
+    SELECT
+        d.CalendarYear AS SalesYear,
+        d.MonthNumberOfYear AS SalesMonth,
+        d.EnglishMonthName AS MonthName,
+        SUM(f.SalesAmount) AS MonthlyRevenue
+    FROM FactResellerSales AS f
+    INNER JOIN DimDate AS d
+        ON f.OrderDateKey = d.DateKey
+    WHERE d.CalendarYear = 2013
+    GROUP BY d.CalendarYear, d.MonthNumberOfYear, d.EnglishMonthName
+),
+CumulativeSales AS (
+    SELECT
+        SalesYear,
+        SalesMonth,
+        MonthName,
+        MonthlyRevenue,
+        SUM(MonthlyRevenue) OVER (
+            PARTITION BY SalesYear
+            ORDER BY SalesMonth
+            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS CumulativeRevenue
+    FROM MonthlySales
+)
+SELECT
+    SalesYear,
+    SalesMonth,
+    MonthName,
+    MonthlyRevenue,
+    CumulativeRevenue
+FROM CumulativeSales
+ORDER BY SalesMonth ASC;
